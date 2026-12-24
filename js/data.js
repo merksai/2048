@@ -14,6 +14,13 @@ const tileColors = {
     2048: "#edc22e"
 };
 
+const keyDirections = {
+    ArrowUp: "up",
+    ArrowRight: "right",
+    ArrowDown: "down",
+    ArrowLeft: "left"
+};
+
 let tiles = [];
 let score = 0;
 let nextTileId = 1;

@@ -77,6 +77,69 @@ function renderTiles() {
     scoreValue.textContent = score;
 }
 
+function handleMove(direction) {
+    if (moveTiles(direction)) {
+        renderTiles();
+    }
+}
+
+document.addEventListener("keydown", event => {
+    const direction = keyDirections[event.key];
+
+    if (!direction || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+    }
+
+    if (event.target.matches("input, textarea, select") || event.target.isContentEditable) {
+        return;
+    }
+
+    event.preventDefault();
+
+    if (!event.repeat) {
+        handleMove(direction);
+    }
+});
+
+let swipeStart = null;
+
+board.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) {
+        return;
+    }
+
+    swipeStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    board.setPointerCapture(event.pointerId);
+});
+
+board.addEventListener("pointerup", event => {
+    if (!swipeStart || event.pointerId !== swipeStart.id) {
+        return;
+    }
+
+    const dx = event.clientX - swipeStart.x;
+    const dy = event.clientY - swipeStart.y;
+    swipeStart = null;
+
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) {
+        return;
+    }
+
+    if (Math.abs(dx) > Math.abs(dy)) {
+        handleMove(dx > 0 ? "right" : "left");
+    } else {
+        handleMove(dy > 0 ? "down" : "up");
+    }
+});
+
+board.addEventListener("pointercancel", () => {
+    swipeStart = null;
+});
+
+board.addEventListener("lostpointercapture", () => {
+    swipeStart = null;
+});
+
 const instructions = document.createElement("p");
 instructions.className = "instructions";
 instructions.textContent = "Соединяйте одинаковые плитки. Управление - стрелки на клавиатуре или свайпы по полю.";
