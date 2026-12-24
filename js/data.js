@@ -14,9 +14,6 @@ const tileColors = {
     2048: "#edc22e"
 };
 
-let tiles = [
-    { id: 1, value: 2, row: 1, column: 0 },
-    { id: 2, value: 4, row: 2, column: 1 }
-];
-
+let tiles = [];
 let score = 0;
+let nextTileId = 1;

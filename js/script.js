@@ -64,7 +64,7 @@ function renderTiles() {
         element.textContent = tile.value;
         element.style.setProperty("--row", tile.row);
         element.style.setProperty("--column", tile.column);
-        element.style.backgroundColor = tileColors[tile.value] || "#3c3a32";
+        element.style.backgroundColor = tileColors[tile.value] || "hsl(" + Math.log2(tile.value) * 25 + ", 45%, 40%)";
         element.style.color = tile.value > 4 ? "#f9f6f2" : "#776e65";
 
         if (tile.value >= 1024) {
@@ -83,4 +83,6 @@ instructions.textContent = "Соединяйте одинаковые плитк
 
 app.append(header, controls, board, instructions);
 document.body.append(app);
+addRandomTile();
+addRandomTile();
 renderTiles();

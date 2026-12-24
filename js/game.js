@@ -1,0 +1,90 @@
+function addRandomTile() {
+    const emptyCells = [];
+
+    for (let row = 0; row < fieldSize; row++) {
+        for (let column = 0; column < fieldSize; column++) {
+            if (!tiles.some(tile => tile.row === row && tile.column === column)) {
+                emptyCells.push({ row: row, column: column });
+            }
+        }
+    }
+
+    if (emptyCells.length === 0) {
+        return;
+    }
+
+    const cell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+
+    tiles.push({
+        id: nextTileId++,
+        value: Math.random() < 0.9 ? 2 : 4,
+        row: cell.row,
+        column: cell.column
+    });
+}
+
+function moveTiles(direction) {
+    if (!["up", "right", "down", "left"].includes(direction)) {
+        return false;
+    }
+
+    const vertical = direction === "up" || direction === "down";
+    const reverse = direction === "right" || direction === "down";
+    const nextTiles = [];
+    let points = 0;
+
+    for (let i = 0; i < fieldSize; i++) {
+        const line = tiles.filter(tile => vertical ? tile.column === i : tile.row === i);
+        line.sort((a, b) => vertical ? a.row - b.row : a.column - b.column);
+
+        if (reverse) {
+            line.reverse();
+        }
+
+        const result = [];
+
+        for (const tile of line) {
+            result.push({ ...tile });
+
+            while (result.length > 1) {
+                const last = result[result.length - 1];
+                const previous = result[result.length - 2];
+
+                if (last.value !== previous.value) {
+                    break;
+                }
+
+                previous.value += last.value;
+                points += previous.value;
+                result.pop();
+            }
+        }
+
+        for (let j = 0; j < result.length; j++) {
+            const tile = result[j];
+            const position = reverse ? fieldSize - 1 - j : j;
+
+            if (vertical) {
+                tile.row = position;
+            } else {
+                tile.column = position;
+            }
+
+            nextTiles.push(tile);
+        }
+    }
+
+    const changed = points > 0 || nextTiles.some(tile => {
+        const previous = tiles.find(previous => previous.id === tile.id);
+        return tile.row !== previous.row || tile.column !== previous.column;
+    });
+
+    if (!changed) {
+        return false;
+    }
+
+    tiles = nextTiles;
+    score += points;
+    addRandomTile();
+    return true;
+}
