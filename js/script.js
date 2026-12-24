@@ -25,7 +25,6 @@ controls.className = "controls";
 const newGameButton = document.createElement("button");
 newGameButton.type = "button";
 newGameButton.textContent = "Начать заново";
-newGameButton.disabled = true;
 
 const undoButton = document.createElement("button");
 undoButton.type = "button";
@@ -55,6 +54,24 @@ const tileLayer = document.createElement("div");
 tileLayer.className = "tiles";
 board.append(tileLayer);
 
+const gameOverPanel = document.createElement("div");
+gameOverPanel.className = "game-over";
+gameOverPanel.hidden = true;
+gameOverPanel.setAttribute("role", "status");
+
+const gameOverTitle = document.createElement("h2");
+gameOverTitle.textContent = "Игра окончена";
+
+const gameOverText = document.createElement("p");
+gameOverText.textContent = "Ходов больше нет.";
+
+const restartButton = document.createElement("button");
+restartButton.type = "button";
+restartButton.textContent = "Начать заново";
+
+gameOverPanel.append(gameOverTitle, gameOverText, restartButton);
+board.append(gameOverPanel);
+
 function renderTiles() {
     tileLayer.replaceChildren();
 
@@ -75,10 +92,30 @@ function renderTiles() {
     }
 
     scoreValue.textContent = score;
+    gameOverPanel.hidden = !gameOver;
+
+    if (gameOver) {
+        swipeStart = null;
+        restartButton.focus();
+    }
 }
 
+function restartGame() {
+    swipeStart = null;
+    startGame();
+    renderTiles();
+    newGameButton.focus();
+}
+
+newGameButton.addEventListener("click", restartGame);
+restartButton.addEventListener("click", restartGame);
+
 function handleMove(direction) {
-    if (moveTiles(direction)) {
+    if (gameOver) {
+        return;
+    }
+
+    if (moveTiles(direction) || gameOver) {
         renderTiles();
     }
 }
@@ -104,7 +141,7 @@ document.addEventListener("keydown", event => {
 let swipeStart = null;
 
 board.addEventListener("pointerdown", event => {
-    if (!event.isPrimary || event.button !== 0) {
+    if (gameOver || !event.isPrimary || event.button !== 0) {
         return;
     }
 
@@ -146,6 +183,5 @@ instructions.textContent = "Соединяйте одинаковые плитк
 
 app.append(header, controls, board, instructions);
 document.body.append(app);
-addRandomTile();
-addRandomTile();
+startGame();
 renderTiles();

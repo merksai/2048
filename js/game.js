@@ -1,3 +1,23 @@
+function startGame() {
+    tiles = [];
+    score = 0;
+    nextTileId = 1;
+    gameOver = false;
+    addRandomTile();
+    addRandomTile();
+}
+
+function hasMoves() {
+    if (tiles.length < fieldSize * fieldSize) {
+        return true;
+    }
+
+    return tiles.some(tile => tiles.some(other =>
+        tile.value === other.value &&
+        Math.abs(tile.row - other.row) + Math.abs(tile.column - other.column) === 1
+    ));
+}
+
 function addRandomTile() {
     const emptyCells = [];
 
@@ -24,7 +44,7 @@ function addRandomTile() {
 }
 
 function moveTiles(direction) {
-    if (!["up", "right", "down", "left"].includes(direction)) {
+    if (gameOver || !["up", "right", "down", "left"].includes(direction)) {
         return false;
     }
 
@@ -79,12 +99,12 @@ function moveTiles(direction) {
         return tile.row !== previous.row || tile.column !== previous.column;
     });
 
-    if (!changed) {
-        return false;
+    if (changed) {
+        tiles = nextTiles;
+        score += points;
+        addRandomTile();
     }
 
-    tiles = nextTiles;
-    score += points;
-    addRandomTile();
-    return true;
+    gameOver = !hasMoves();
+    return changed;
 }

@@ -24,3 +24,4 @@ const keyDirections = {
 let tiles = [];
 let score = 0;
 let nextTileId = 1;
+let gameOver = false;
