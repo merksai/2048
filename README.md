@@ -7,6 +7,7 @@ Functional
 Управление стрелками на клавиатуре и свайпами.
 Подсчет очков, отмена хода и начало новой игры.
 Сохранение игры и таблицы рекордов в localStorage.
+Анимация движения и слияния плиток.
 
 Tech
 HTML, CSS, JavaScript.
@@ -16,4 +17,4 @@ HTML, CSS, JavaScript.
 ИСУ 470252
 
 Deploy
-Публикация на GitHub Pages.
+https://merksai.github.io/2048/
