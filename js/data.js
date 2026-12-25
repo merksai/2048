@@ -1,4 +1,5 @@
 const fieldSize = 4;
+const moveDuration = 150;
 
 const tileColors = {
     2: "#eee4da",
@@ -28,3 +29,4 @@ let gameOver = false;
 let previousState = null;
 let records = [];
 let recordSaved = false;
+let moveTargets = [];

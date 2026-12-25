@@ -39,6 +39,7 @@ controls.append(newGameButton, undoButton, recordsButton);
 
 const board = document.createElement("div");
 board.className = "board";
+board.style.setProperty("--move-duration", moveDuration + "ms");
 board.setAttribute("role", "group");
 board.setAttribute("aria-label", "Игровое поле 4 на 4");
 
@@ -147,17 +148,31 @@ function renderRecords() {
     }
 }
 
-function renderTiles() {
+function renderTiles(previousTiles = null) {
     tileLayer.replaceChildren();
 
     for (const tile of tiles) {
         const element = document.createElement("div");
         element.className = "tile";
-        element.textContent = tile.value;
+        element.dataset.id = tile.id;
         element.style.setProperty("--row", tile.row);
         element.style.setProperty("--column", tile.column);
-        element.style.backgroundColor = tileColors[tile.value] || "hsl(" + Math.log2(tile.value) * 25 + ", 45%, 40%)";
-        element.style.color = tile.value > 4 ? "#f9f6f2" : "#776e65";
+        const value = document.createElement("div");
+        value.className = "tile-value";
+        value.textContent = tile.value;
+        value.style.backgroundColor = tileColors[tile.value] || "hsl(" + Math.log2(tile.value) * 25 + ", 45%, 40%)";
+        value.style.color = tile.value > 4 ? "#f9f6f2" : "#776e65";
+        element.append(value);
+
+        if (previousTiles) {
+            const previous = previousTiles.find(previous => previous.id === tile.id);
+
+            if (!previous) {
+                element.classList.add("tile-new");
+            } else if (previous.value !== tile.value) {
+                element.classList.add("tile-merged");
+            }
+        }
 
         if (tile.value >= 1024) {
             element.classList.add("tile-small");
@@ -186,13 +201,41 @@ function renderTiles() {
     }
 }
 
+let animationTimer = null;
+
+function stopMoveAnimation() {
+    clearTimeout(animationTimer);
+    animationTimer = null;
+}
+
+function animateMove(previousTiles) {
+    swipeStart = null;
+    const gap = parseFloat(getComputedStyle(board).gap);
+    const step = (board.getBoundingClientRect().width - gap) / fieldSize;
+
+    for (const target of moveTargets) {
+        const element = tileLayer.querySelector('[data-id="' + target.id + '"]');
+        const previous = previousTiles.find(tile => tile.id === target.id);
+        const dx = (target.column - previous.column) * step;
+        const dy = (target.row - previous.row) * step;
+        element.style.transform = "translate(" + dx + "px, " + dy + "px)";
+    }
+
+    undoButton.disabled = gameOver || !previousState;
+    animationTimer = setTimeout(() => {
+        animationTimer = null;
+        renderTiles(previousTiles);
+    }, moveDuration);
+}
+
 function restartGame() {
+    stopMoveAnimation();
     swipeStart = null;
     recordForm.reset();
     nameInput.setCustomValidity("");
     startGame();
     saveGame();
-    renderTiles();
+    renderTiles([]);
     newGameButton.focus();
 }
 
@@ -201,6 +244,7 @@ restartButton.addEventListener("click", restartGame);
 
 undoButton.addEventListener("click", () => {
     if (undoMove()) {
+        stopMoveAnimation();
         swipeStart = null;
         saveGame();
         renderTiles();
@@ -232,6 +276,8 @@ recordForm.addEventListener("submit", event => {
 nameInput.addEventListener("input", () => nameInput.setCustomValidity(""));
 
 recordsButton.addEventListener("click", () => {
+    stopMoveAnimation();
+    renderTiles();
     swipeStart = null;
     renderRecords();
     recordsDialog.showModal();
@@ -243,11 +289,16 @@ recordsDialog.addEventListener("close", () => {
 });
 
 function handleMove(direction) {
-    if (gameOver || recordsDialog.open) {
+    if (gameOver || recordsDialog.open || animationTimer !== null) {
         return;
     }
 
-    if (moveTiles(direction) || gameOver) {
+    const previousTiles = getGameState().tiles;
+
+    if (moveTiles(direction)) {
+        saveGame();
+        animateMove(previousTiles);
+    } else if (gameOver) {
         saveGame();
         renderTiles();
     }
@@ -274,7 +325,7 @@ document.addEventListener("keydown", event => {
 let swipeStart = null;
 
 board.addEventListener("pointerdown", event => {
-    if (gameOver || recordsDialog.open || !event.isPrimary || event.button !== 0) {
+    if (gameOver || recordsDialog.open || animationTimer !== null || !event.isPrimary || event.button !== 0) {
         return;
     }
 

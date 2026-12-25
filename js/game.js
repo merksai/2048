@@ -5,6 +5,7 @@ function startGame() {
     gameOver = false;
     previousState = null;
     recordSaved = false;
+    moveTargets = [];
     addRandomTile();
     addRandomTile();
 }
@@ -26,6 +27,7 @@ function undoMove() {
     score = previousState.score;
     nextTileId = previousState.nextTileId;
     previousState = null;
+    moveTargets = [];
     gameOver = !hasMoves();
     return true;
 }
@@ -67,6 +69,7 @@ function addRandomTile() {
 }
 
 function moveTiles(direction) {
+    moveTargets = [];
     if (gameOver || !["up", "right", "down", "left"].includes(direction)) {
         return false;
     }
@@ -74,6 +77,7 @@ function moveTiles(direction) {
     const vertical = direction === "up" || direction === "down";
     const reverse = direction === "right" || direction === "down";
     const nextTiles = [];
+    const targets = [];
     let points = 0;
 
     for (let i = 0; i < fieldSize; i++) {
@@ -87,7 +91,7 @@ function moveTiles(direction) {
         const result = [];
 
         for (const tile of line) {
-            result.push({ ...tile });
+            result.push({ ...tile, sources: [tile.id] });
 
             while (result.length > 1) {
                 const last = result[result.length - 1];
@@ -98,6 +102,7 @@ function moveTiles(direction) {
                 }
 
                 previous.value += last.value;
+                previous.sources.push(...last.sources);
                 points += previous.value;
                 result.pop();
             }
@@ -113,7 +118,16 @@ function moveTiles(direction) {
                 tile.column = position;
             }
 
-            nextTiles.push(tile);
+            for (const id of tile.sources) {
+                targets.push({ id: id, row: tile.row, column: tile.column });
+            }
+
+            nextTiles.push({
+                id: tile.id,
+                value: tile.value,
+                row: tile.row,
+                column: tile.column
+            });
         }
     }
 
@@ -124,6 +138,7 @@ function moveTiles(direction) {
 
     if (changed) {
         previousState = getGameState();
+        moveTargets = targets;
         tiles = nextTiles;
         score += points;
         addRandomTile();
