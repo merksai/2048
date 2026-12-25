@@ -3,8 +3,30 @@ function startGame() {
     score = 0;
     nextTileId = 1;
     gameOver = false;
+    previousState = null;
     addRandomTile();
     addRandomTile();
+}
+
+function getGameState() {
+    return {
+        tiles: tiles.map(tile => ({ ...tile })),
+        score: score,
+        nextTileId: nextTileId
+    };
+}
+
+function undoMove() {
+    if (gameOver || !previousState) {
+        return false;
+    }
+
+    tiles = previousState.tiles.map(tile => ({ ...tile }));
+    score = previousState.score;
+    nextTileId = previousState.nextTileId;
+    previousState = null;
+    gameOver = !hasMoves();
+    return true;
 }
 
 function hasMoves() {
@@ -100,6 +122,7 @@ function moveTiles(direction) {
     });
 
     if (changed) {
+        previousState = getGameState();
         tiles = nextTiles;
         score += points;
         addRandomTile();

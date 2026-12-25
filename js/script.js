@@ -93,6 +93,7 @@ function renderTiles() {
 
     scoreValue.textContent = score;
     gameOverPanel.hidden = !gameOver;
+    undoButton.disabled = gameOver || !previousState;
 
     if (gameOver) {
         swipeStart = null;
@@ -103,6 +104,7 @@ function renderTiles() {
 function restartGame() {
     swipeStart = null;
     startGame();
+    saveGame();
     renderTiles();
     newGameButton.focus();
 }
@@ -110,12 +112,22 @@ function restartGame() {
 newGameButton.addEventListener("click", restartGame);
 restartButton.addEventListener("click", restartGame);
 
+undoButton.addEventListener("click", () => {
+    if (undoMove()) {
+        swipeStart = null;
+        saveGame();
+        renderTiles();
+        newGameButton.focus();
+    }
+});
+
 function handleMove(direction) {
     if (gameOver) {
         return;
     }
 
     if (moveTiles(direction) || gameOver) {
+        saveGame();
         renderTiles();
     }
 }
@@ -183,5 +195,10 @@ instructions.textContent = "Соединяйте одинаковые плитк
 
 app.append(header, controls, board, instructions);
 document.body.append(app);
-startGame();
+
+if (!loadGame()) {
+    startGame();
+    saveGame();
+}
+
 renderTiles();
