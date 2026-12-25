@@ -34,7 +34,6 @@ undoButton.disabled = true;
 const recordsButton = document.createElement("button");
 recordsButton.type = "button";
 recordsButton.textContent = "Рекорды";
-recordsButton.disabled = true;
 
 controls.append(newGameButton, undoButton, recordsButton);
 
@@ -69,8 +68,84 @@ const restartButton = document.createElement("button");
 restartButton.type = "button";
 restartButton.textContent = "Начать заново";
 
-gameOverPanel.append(gameOverTitle, gameOverText, restartButton);
+const recordForm = document.createElement("form");
+recordForm.className = "record-form";
+
+const nameLabel = document.createElement("label");
+nameLabel.textContent = "Имя";
+
+const nameInput = document.createElement("input");
+nameInput.type = "text";
+nameInput.name = "name";
+nameInput.placeholder = "Ваше имя";
+nameInput.autocomplete = "nickname";
+nameInput.required = true;
+nameInput.maxLength = 30;
+nameLabel.append(nameInput);
+
+const saveRecordButton = document.createElement("button");
+saveRecordButton.type = "submit";
+saveRecordButton.textContent = "Сохранить результат";
+
+recordForm.append(nameLabel, saveRecordButton, restartButton);
+gameOverPanel.append(gameOverTitle, gameOverText, recordForm);
 board.append(gameOverPanel);
+
+const recordsDialog = document.createElement("dialog");
+recordsDialog.className = "records-dialog";
+recordsDialog.setAttribute("aria-labelledby", "records-title");
+
+const recordsHeader = document.createElement("div");
+recordsHeader.className = "records-header";
+
+const recordsTitle = document.createElement("h2");
+recordsTitle.id = "records-title";
+recordsTitle.textContent = "Рекорды";
+
+const closeRecordsButton = document.createElement("button");
+closeRecordsButton.type = "button";
+closeRecordsButton.textContent = "Закрыть";
+recordsHeader.append(recordsTitle, closeRecordsButton);
+
+const emptyRecords = document.createElement("p");
+emptyRecords.textContent = "Рекордов пока нет.";
+
+const recordsTable = document.createElement("table");
+const caption = document.createElement("caption");
+caption.textContent = "10 лучших результатов";
+
+const tableHead = document.createElement("thead");
+const headingRow = document.createElement("tr");
+
+for (const label of ["Имя", "Очки", "Дата"]) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = label;
+    headingRow.append(cell);
+}
+
+tableHead.append(headingRow);
+const recordsBody = document.createElement("tbody");
+recordsTable.append(caption, tableHead, recordsBody);
+recordsDialog.append(recordsHeader, emptyRecords, recordsTable);
+
+function renderRecords() {
+    recordsBody.replaceChildren();
+    emptyRecords.hidden = records.length > 0;
+    recordsTable.hidden = records.length === 0;
+
+    for (const record of records) {
+        const row = document.createElement("tr");
+
+        for (const value of [record.name, record.score, new Date(record.date).toLocaleDateString("ru-RU")]) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.append(cell);
+        }
+
+        recordsBody.append(row);
+    }
+}
 
 function renderTiles() {
     tileLayer.replaceChildren();
@@ -94,15 +169,27 @@ function renderTiles() {
     scoreValue.textContent = score;
     gameOverPanel.hidden = !gameOver;
     undoButton.disabled = gameOver || !previousState;
+    nameLabel.hidden = recordSaved;
+    nameInput.disabled = recordSaved;
+    saveRecordButton.hidden = recordSaved;
+    recordForm.classList.toggle("saved", recordSaved);
+    gameOverText.textContent = recordSaved ? "Ваш рекорд сохранен" : "Ходов больше нет.";
 
     if (gameOver) {
         swipeStart = null;
-        restartButton.focus();
+
+        if (recordSaved) {
+            restartButton.focus();
+        } else {
+            nameInput.focus();
+        }
     }
 }
 
 function restartGame() {
     swipeStart = null;
+    recordForm.reset();
+    nameInput.setCustomValidity("");
     startGame();
     saveGame();
     renderTiles();
@@ -121,8 +208,42 @@ undoButton.addEventListener("click", () => {
     }
 });
 
+recordForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    if (!gameOver || recordSaved) {
+        return;
+    }
+
+    if (!nameInput.value.trim()) {
+        nameInput.setCustomValidity("Введите имя.");
+        nameInput.reportValidity();
+        return;
+    }
+
+    if (saveRecord(nameInput.value)) {
+        recordForm.reset();
+        renderTiles();
+    } else {
+        gameOverText.textContent = "Не удалось сохранить результат.";
+    }
+});
+
+nameInput.addEventListener("input", () => nameInput.setCustomValidity(""));
+
+recordsButton.addEventListener("click", () => {
+    swipeStart = null;
+    renderRecords();
+    recordsDialog.showModal();
+});
+
+closeRecordsButton.addEventListener("click", () => recordsDialog.close());
+recordsDialog.addEventListener("close", () => {
+    swipeStart = null;
+});
+
 function handleMove(direction) {
-    if (gameOver) {
+    if (gameOver || recordsDialog.open) {
         return;
     }
 
@@ -139,7 +260,7 @@ document.addEventListener("keydown", event => {
         return;
     }
 
-    if (event.target.matches("input, textarea, select") || event.target.isContentEditable) {
+    if (recordsDialog.open || event.target.matches("input, textarea, select") || event.target.isContentEditable) {
         return;
     }
 
@@ -153,7 +274,7 @@ document.addEventListener("keydown", event => {
 let swipeStart = null;
 
 board.addEventListener("pointerdown", event => {
-    if (gameOver || !event.isPrimary || event.button !== 0) {
+    if (gameOver || recordsDialog.open || !event.isPrimary || event.button !== 0) {
         return;
     }
 
@@ -193,7 +314,7 @@ const instructions = document.createElement("p");
 instructions.className = "instructions";
 instructions.textContent = "Соединяйте одинаковые плитки. Управление - стрелки на клавиатуре или свайпы по полю.";
 
-app.append(header, controls, board, instructions);
+app.append(header, controls, board, instructions, recordsDialog);
 document.body.append(app);
 
 if (!loadGame()) {

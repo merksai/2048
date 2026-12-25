@@ -126,8 +126,8 @@ button:focus-visible {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 16px;
-    padding: 20px;
+    gap: 12px;
+    padding: 16px;
     border-radius: 8px;
     background: #faf8efed;
     text-align: center;
@@ -145,7 +145,107 @@ button:focus-visible {
 
 .game-over button {
     flex: none;
-    padding: 12px 20px;
+    padding: 10px;
+}
+
+.record-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    max-width: 340px;
+    margin: 0;
+}
+
+.record-form label {
+    grid-column: 1 / -1;
+    text-align: left;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.record-form input {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 6px;
+    padding: 10px;
+    border: 1px solid #bbada0;
+    border-radius: 5px;
+    font: 16px Arial, sans-serif;
+    color: #776e65;
+    user-select: text;
+}
+
+.record-form input:focus-visible {
+    outline: 3px solid #edc22e;
+    outline-offset: 2px;
+}
+
+.record-form.saved button {
+    grid-column: 1 / -1;
+}
+
+.records-dialog {
+    width: min(480px, calc(100% - 32px));
+    max-height: calc(100% - 32px);
+    padding: 16px;
+    border: 0;
+    border-radius: 8px;
+    background: #faf8ef;
+    color: #776e65;
+    font: inherit;
+}
+
+.records-dialog::backdrop {
+    background: #0006;
+}
+
+.records-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.records-header h2 {
+    margin: 0;
+    font-size: 28px;
+}
+
+.records-header button {
+    flex: none;
+}
+
+.records-dialog table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.records-dialog caption {
+    margin: 20px 0 10px;
+    text-align: left;
+}
+
+.records-dialog th,
+.records-dialog td {
+    padding: 10px 6px;
+    border-bottom: 1px solid #d6cec4;
+    text-align: left;
+}
+
+.records-dialog td:first-child {
+    overflow-wrap: anywhere;
+}
+
+.records-dialog th:nth-child(2),
+.records-dialog td:nth-child(2) {
+    text-align: right;
+}
+
+.records-dialog th:last-child,
+.records-dialog td:last-child {
+    white-space: nowrap;
 }
 
 .instructions {

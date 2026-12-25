@@ -21,16 +21,20 @@ function saveGame() {
     try {
         localStorage.setItem("2048-game", JSON.stringify({
             ...getGameState(),
-            previousState: previousState
+            previousState: previousState,
+            records: records,
+            recordSaved: recordSaved
         }));
+        return true;
     } catch {
-        return;
+        return false;
     }
 }
 
 function loadGame() {
     try {
         const saved = JSON.parse(localStorage.getItem("2048-game"));
+        records = normalizeRecords(saved ? saved.records : []);
 
         if (!isValidState(saved)) {
             return false;
@@ -41,8 +45,46 @@ function loadGame() {
         nextTileId = saved.nextTileId;
         previousState = isValidState(saved.previousState) ? saved.previousState : null;
         gameOver = !hasMoves();
+        recordSaved = gameOver && saved.recordSaved === true;
         return true;
     } catch {
         return false;
     }
+}
+
+function normalizeRecords(items) {
+    if (!Array.isArray(items)) {
+        return [];
+    }
+
+    return items.filter(record =>
+        record &&
+        typeof record.name === "string" && record.name.trim() !== "" && record.name.length <= 30 &&
+        Number.isSafeInteger(record.score) && record.score >= 0 &&
+        typeof record.date === "string" && !Number.isNaN(Date.parse(record.date))
+    ).sort((a, b) => b.score - a.score).slice(0, 10);
+}
+
+function saveRecord(name) {
+    name = name.trim();
+
+    if (!gameOver || recordSaved || !name || name.length > 30) {
+        return false;
+    }
+
+    const oldRecords = records;
+    records = normalizeRecords([...records, {
+        name: name,
+        score: score,
+        date: new Date().toISOString()
+    }]);
+    recordSaved = true;
+
+    if (saveGame()) {
+        return true;
+    }
+
+    records = oldRecords;
+    recordSaved = false;
+    return false;
 }

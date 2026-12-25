@@ -4,6 +4,7 @@ function startGame() {
     nextTileId = 1;
     gameOver = false;
     previousState = null;
+    recordSaved = false;
     addRandomTile();
     addRandomTile();
 }
